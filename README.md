@@ -131,7 +131,7 @@ To configure profiles, add a `profiles` array to your config file and set `defau
 }
 ```
 
-Each profile has two fields:
+Profiles support the following fields:
 
 | Field     | Description                                              |
 |-----------|----------------------------------------------------------|
