@@ -30,6 +30,8 @@ func GetConfigDir() (string, error) {
 type Profile struct {
 	Name    string `json:"name"`
 	Program string `json:"program"`
+	// ManualInput disables prompt injection, trust handling and automatic Enter.
+	ManualInput bool `json:"manual_input,omitempty"`
 }
 
 // Config represents the application configuration
@@ -79,6 +81,17 @@ func (c *Config) GetProfiles() []Profile {
 		}
 	}
 	return profiles
+}
+
+// RequiresManualInput reports whether a profile explicitly opts this command into manual input.
+// If profiles share a command, the safer input policy wins. Commands are not parsed or rewritten.
+func (c *Config) RequiresManualInput(program string) bool {
+	for _, profile := range c.Profiles {
+		if profile.Program == program && profile.ManualInput {
+			return true
+		}
+	}
+	return false
 }
 
 // DefaultConfig returns the default configuration

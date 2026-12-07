@@ -137,8 +137,45 @@ Each profile has two fields:
 |-----------|----------------------------------------------------------|
 | `name`    | Display name shown in the profile picker                 |
 | `program` | Shell command used to launch the agent for that profile  |
+| `manual_input` | Optional boolean (default `false`): interact only through the attached terminal; disables prompt injection, automatic trust handling and auto-accept Enter, even with `--autoyes`. |
 
 If no profiles are defined, Claude Squad uses `default_program` directly as the launch command (the default is `claude`).
+
+#### Interactive TUIs (Oh My Hermes)
+
+[Oh My Hermes](https://github.com/rlaope/oh-my-hermes) opens an interactive
+TUI with `omh`. Use an explicit manual-input profile so that a session picker,
+permission dialog or existing draft never receives Claude Squad's prompt and
+Enter automatically:
+
+```json
+{
+  "default_program": "omh",
+  "profiles": [
+    { "name": "omh", "program": "omh", "manual_input": true },
+    { "name": "claude", "program": "claude" }
+  ]
+}
+```
+
+Create a session with `n`, then attach with `Enter`/`o` and type directly in OMH.
+To select a different profile with `N`, leave its prompt empty. Submitting a
+non-empty prompt for a manual-input profile is rejected before starting the
+session; the text stays in the overlay so it can be copied or edited.
+
+The `program` command is passed through unchanged, including quoted executable
+paths, OMH's `-p`/`--profile`, and `-r`/`--resume [SESSION]` or `--continue` options.
+For example, set `program` to `omh -p engineering --resume` to open OMH's native
+session picker for that Hermes profile. Claude Squad's `r` restores a paused
+workspace/terminal; it does not discover or bind an OMH conversation ID. Set the
+native resume options yourself if needed. The manual-input setting is saved
+with each instance and remains effective after restoring it, independently of
+later profile edits. If multiple profiles use the identical command, manual
+input wins when any of them enables it.
+
+This is an opt-in input policy, not a command-name detector: plain `cs -p omh`
+without a matching manual-input profile keeps the existing generic behavior.
+There is no OMH readiness, permission, model, MCP or headless automation here.
 
 ### FAQs
 

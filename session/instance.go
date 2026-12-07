@@ -40,6 +40,8 @@ type Instance struct {
 	Status Status
 	// Program is the program to run in the instance.
 	Program string
+	// ManualInput disables automated input; interact through the attached terminal instead.
+	ManualInput bool
 	// Height is the height of the instance.
 	Height int
 	// Width is the width of the instance.
@@ -71,16 +73,17 @@ type Instance struct {
 // ToInstanceData converts an Instance to its serializable form
 func (i *Instance) ToInstanceData() InstanceData {
 	data := InstanceData{
-		Title:     i.Title,
-		Path:      i.Path,
-		Branch:    i.Branch,
-		Status:    i.Status,
-		Height:    i.Height,
-		Width:     i.Width,
-		CreatedAt: i.CreatedAt,
-		UpdatedAt: time.Now(),
-		Program:   i.Program,
-		AutoYes:   i.AutoYes,
+		Title:       i.Title,
+		Path:        i.Path,
+		Branch:      i.Branch,
+		Status:      i.Status,
+		Height:      i.Height,
+		Width:       i.Width,
+		CreatedAt:   i.CreatedAt,
+		UpdatedAt:   time.Now(),
+		Program:     i.Program,
+		ManualInput: i.ManualInput,
+		AutoYes:     i.AutoYes,
 	}
 
 	// Only include worktree data if gitWorktree is initialized
@@ -110,15 +113,16 @@ func (i *Instance) ToInstanceData() InstanceData {
 // FromInstanceData creates a new Instance from serialized data
 func FromInstanceData(data InstanceData) (*Instance, error) {
 	instance := &Instance{
-		Title:     data.Title,
-		Path:      data.Path,
-		Branch:    data.Branch,
-		Status:    data.Status,
-		Height:    data.Height,
-		Width:     data.Width,
-		CreatedAt: data.CreatedAt,
-		UpdatedAt: data.UpdatedAt,
-		Program:   data.Program,
+		Title:       data.Title,
+		Path:        data.Path,
+		Branch:      data.Branch,
+		Status:      data.Status,
+		Height:      data.Height,
+		Width:       data.Width,
+		CreatedAt:   data.CreatedAt,
+		UpdatedAt:   data.UpdatedAt,
+		Program:     data.Program,
+		ManualInput: data.ManualInput,
 		gitWorktree: git.NewGitWorktreeFromStorage(
 			data.Worktree.RepoPath,
 			data.Worktree.WorktreePath,
@@ -154,6 +158,8 @@ type InstanceOptions struct {
 	Path string
 	// Program is the program to run in the instance (e.g. "claude", "aider --model ollama_chat/gemma3:1b")
 	Program string
+	// ManualInput leaves all input to the attached terminal.
+	ManualInput bool
 	// If AutoYes is true, then
 	AutoYes bool
 	// Branch is an existing branch name to start the session on (empty = new branch from HEAD)
@@ -174,6 +180,7 @@ func NewInstance(opts InstanceOptions) (*Instance, error) {
 		Status:         Ready,
 		Path:           absPath,
 		Program:        opts.Program,
+		ManualInput:    opts.ManualInput,
 		Height:         0,
 		Width:          0,
 		CreatedAt:      t,
@@ -343,7 +350,7 @@ func (i *Instance) HasUpdated() (updated bool, hasPrompt bool) {
 
 // CheckAndHandleTrustPrompt checks for and dismisses the trust prompt for supported programs.
 func (i *Instance) CheckAndHandleTrustPrompt() bool {
-	if !i.started || i.tmuxSession == nil {
+	if i.ManualInput || !i.started || i.tmuxSession == nil {
 		return false
 	}
 	program := i.Program
@@ -357,7 +364,7 @@ func (i *Instance) CheckAndHandleTrustPrompt() bool {
 
 // TapEnter sends an enter key press to the tmux session if AutoYes is enabled.
 func (i *Instance) TapEnter() {
-	if !i.started || !i.AutoYes {
+	if i.ManualInput || !i.started || !i.AutoYes {
 		return
 	}
 	if err := i.tmuxSession.TapEnter(); err != nil {
@@ -630,6 +637,9 @@ func (i *Instance) GetDiffStats() *git.DiffStats {
 
 // SendPrompt sends a prompt to the tmux session
 func (i *Instance) SendPrompt(prompt string) error {
+	if i.ManualInput {
+		return fmt.Errorf("manual input is enabled; attach to the session to enter the prompt")
+	}
 	if !i.started {
 		return fmt.Errorf("instance not started")
 	}
