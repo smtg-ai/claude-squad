@@ -468,6 +468,7 @@ func (m *home) handleKeyPress(msg tea.KeyMsg) (mod tea.Model, cmd tea.Cmd) {
 		case tea.KeyEsc:
 			m.list.Kill()
 			m.state = stateDefault
+			m.promptAfterName = false
 			m.instanceChanged()
 
 			return m, tea.Sequence(
