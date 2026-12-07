@@ -468,6 +468,7 @@ func (m *home) handleKeyPress(msg tea.KeyMsg) (mod tea.Model, cmd tea.Cmd) {
 		case tea.KeyEsc:
 			m.list.Kill()
 			m.state = stateDefault
+			m.promptAfterName = false
 			m.instanceChanged()
 
 			return m, tea.Sequence(
@@ -504,6 +505,13 @@ func (m *home) handleKeyPress(msg tea.KeyMsg) (mod tea.Model, cmd tea.Cmd) {
 				prompt := m.textInputOverlay.GetValue()
 				selectedBranch := m.textInputOverlay.GetSelectedBranch()
 				selectedProgram := m.textInputOverlay.GetSelectedProgram()
+				manualInput := selected.ManualInput
+				if !selected.Started() && selectedProgram != "" {
+					manualInput = m.appConfig.RequiresManualInput(selectedProgram)
+				}
+				if manualInput && prompt != "" {
+					return m, m.handleError(fmt.Errorf("manual input is enabled; create the session without a prompt, then attach to enter it"))
+				}
 
 				if !selected.Started() {
 					// Shift+N flow: instance not started yet — set branch, start, then send prompt
@@ -512,6 +520,7 @@ func (m *home) handleKeyPress(msg tea.KeyMsg) (mod tea.Model, cmd tea.Cmd) {
 					}
 					if selectedProgram != "" {
 						selected.Program = selectedProgram
+						selected.ManualInput = manualInput
 					}
 					selected.Prompt = prompt
 
@@ -623,9 +632,10 @@ func (m *home) handleKeyPress(msg tea.KeyMsg) (mod tea.Model, cmd tea.Cmd) {
 		}
 
 		instance, err := session.NewInstance(session.InstanceOptions{
-			Title:   "",
-			Path:    ".",
-			Program: m.program,
+			Title:       "",
+			Path:        ".",
+			Program:     m.program,
+			ManualInput: m.appConfig.RequiresManualInput(m.program),
 		})
 		if err != nil {
 			return m, m.handleError(err)
@@ -644,9 +654,10 @@ func (m *home) handleKeyPress(msg tea.KeyMsg) (mod tea.Model, cmd tea.Cmd) {
 				fmt.Errorf("you can't create more than %d instances", GlobalInstanceLimit))
 		}
 		instance, err := session.NewInstance(session.InstanceOptions{
-			Title:   "",
-			Path:    ".",
-			Program: m.program,
+			Title:       "",
+			Path:        ".",
+			Program:     m.program,
+			ManualInput: m.appConfig.RequiresManualInput(m.program),
 		})
 		if err != nil {
 			return m, m.handleError(err)
