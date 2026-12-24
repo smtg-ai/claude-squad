@@ -60,6 +60,26 @@ func TestSanitizeBranchName(t *testing.T) {
 			input:    "USER/Feature Branch!@#$%^&*()/v1.0",
 			expected: "user/feature-branch/v1.0",
 		},
+		{
+			name:     "cyrillic letters",
+			input:    "alex/Новая задача",
+			expected: "alex/новая-задача",
+		},
+		{
+			name:     "chinese letters with special characters",
+			input:    "alex/修复登录！",
+			expected: "alex/修复登录",
+		},
+		{
+			name:     "accented letters",
+			input:    "alex/Café",
+			expected: "alex/café",
+		},
+		{
+			name:     "combining marks",
+			input:    "alex/हिन्दी",
+			expected: "alex/हिन्दी",
+		},
 	}
 
 	for _, tt := range tests {
