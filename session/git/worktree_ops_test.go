@@ -11,6 +11,13 @@ import (
 func TestSetup_NonLatinSessionNamesGetSeparateBranches(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 
+	// Create a mock claude executable
+	binDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(binDir, "claude"), []byte("#!/bin/bash\necho 'mock claude'"), 0755); err != nil {
+		t.Fatalf("write mock claude: %v", err)
+	}
+	t.Setenv("PATH", binDir+":"+os.Getenv("PATH"))
+
 	repoPath := filepath.Join(t.TempDir(), "repo")
 	mustRunGit(t, "", "init", repoPath)
 	mustRunGit(t, repoPath, "config", "user.name", "Test User")
