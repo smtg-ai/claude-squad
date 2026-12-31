@@ -126,7 +126,8 @@ To configure profiles, add a `profiles` array to your config file and set `defau
   "profiles": [
     { "name": "claude", "program": "claude" },
     { "name": "codex", "program": "codex" },
-    { "name": "aider", "program": "aider --model ollama_chat/gemma3:1b" }
+    { "name": "aider", "program": "aider --model ollama_chat/gemma3:1b" },
+    { "name": "atomcode", "program": "atomcode" }
   ]
 }
 ```
