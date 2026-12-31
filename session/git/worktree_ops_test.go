@@ -8,6 +8,39 @@ import (
 	"testing"
 )
 
+func TestSetup_NonLatinSessionNamesGetSeparateBranches(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+
+	// Create a mock claude executable
+	binDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(binDir, "claude"), []byte("#!/bin/bash\necho 'mock claude'"), 0755); err != nil {
+		t.Fatalf("write mock claude: %v", err)
+	}
+	t.Setenv("PATH", binDir+":"+os.Getenv("PATH"))
+
+	repoPath := filepath.Join(t.TempDir(), "repo")
+	mustRunGit(t, "", "init", repoPath)
+	mustRunGit(t, repoPath, "config", "user.name", "Test User")
+	mustRunGit(t, repoPath, "config", "user.email", "test@example.com")
+	mustRunGit(t, repoPath, "commit", "--allow-empty", "-m", "initial")
+
+	branches := make(map[string]string)
+	for _, name := range []string{"задача", "修复登录", "login"} {
+		g, branch, err := NewGitWorktree(repoPath, name)
+		if err != nil {
+			t.Fatalf("NewGitWorktree(%q) error = %v", name, err)
+		}
+		if other, ok := branches[branch]; ok {
+			t.Errorf("sessions %q and %q share branch %q", other, name, branch)
+		}
+		branches[branch] = name
+
+		if err := g.Setup(); err != nil {
+			t.Errorf("Setup() for session %q error = %v", name, err)
+		}
+	}
+}
+
 func TestSetupFromExistingBranch_RemovesOrphanedDirectory(t *testing.T) {
 	tempHome := t.TempDir()
 	originalHome := os.Getenv("HOME")

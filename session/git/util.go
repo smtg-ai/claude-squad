@@ -18,8 +18,8 @@ func sanitizeBranchName(s string) string {
 	s = strings.ReplaceAll(s, " ", "-")
 
 	// Remove any characters not allowed in our safe subset.
-	// Here we allow: letters, digits, dash, underscore, slash, and dot.
-	re := regexp.MustCompile(`[^a-z0-9\-_/.]+`)
+	// Here we allow: letters and digits in any script, dash, underscore, slash, and dot.
+	re := regexp.MustCompile(`[^\p{L}\p{M}\p{N}\-_/.]+`)
 	s = re.ReplaceAllString(s, "")
 
 	// Replace multiple dashes with a single dash (optional cleanup)
